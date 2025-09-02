@@ -1,0 +1,22 @@
+{
+  "name": "projeto-final-programacao-web",
+  "version": "1.0.0",
+  "description": "Este projeto foi desenvolvido como desafio da disciplina de **Programação para Web**.   O objetivo é a construção de uma **agenda digital** simples para cadastro e gerenciamento de contatos pessoais.",
+  "main": "./API/server.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev":  "npx nodemon server.js"
+  },
+  
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CaririTeam/Projeto-Final-Programa-Web.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/CaririTeam/Projeto-Final-Programa-Web/issues"
+  },
+  "homepage": "https://github.com/CaririTeam/Projeto-Final-Programa-Web#readme"
+}

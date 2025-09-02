@@ -2,55 +2,74 @@
 
 import {Contato} from './Contato.js'
 
-const form = document.getElementById('formulario');
+
 const elementoFormulario = document.getElementById('formulario');
 const elementoLista = document.getElementById('lista-contatos');
 
 // salva os dados no localStorage
-elementoFormulario.addEventListener('submit', (event) =>{
+elementoFormulario.addEventListener('submit', async (event) =>{
     event.preventDefault();
 
     //captura dos dados do formulario
-    let ID = document.getElementById('input-ID').value;
-
+    let id = document.getElementById('input-ID').value;    
     
 
-    if(ID === ""){
-        ID = Date.now();
+    if(id === ""){       
+        id = Date.now();
     }
     
     const nome = document.getElementById('nome').value;
     const email = document.getElementById('email').value;
     const telefone = document.getElementById('telefone').value; 
+
+    const novoContato = new Contato(id, nome, email, telefone);
     
-    //recupera os dados ou recebe uma lista vazia
-    const listaSalva = JSON.parse(localStorage.getItem('contatos')) || [];
+    try {
+        // Verifica se o contato já existe na API
 
-    const indice = listaSalva.findIndex(x => String(x.ID ) === String(ID));  //verifica se dentro da lista existe um ID igual
+        console.log(`id: ${id}`);
 
-    if(indice === -1){
-        //instanciação de um novo objeto
-        const novoContato = new Contato(ID, nome, email, telefone);
+        const verificar = await fetch(`http://localhost:3000/contatos/${id}`);
 
-        //adiciona o novo objeto na lista
-        listaSalva.push(novoContato.toJSON());
+    
+        console.log("Status da resposta:", verificar.status);
+        
+        if (verificar.ok) {
+            
+            // Contato existe / editar (PUT)
+            const resposta = await fetch(`http://localhost:3000/contatos/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(novoContato)
+            });
+                
+            if (!resposta.ok) throw new Error('Erro ao editar contato');
+            alert('Contato atualizado com sucesso!');
+        } else {
+            
+            // Contato não existe / novo (POST)
+            const resposta = await fetch('http://localhost:3000/contatos', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(novoContato)
+            });
 
-    } else {
-       
-        //instanciação de um novo objeto
-        const novoContato = new Contato(ID, nome, email, telefone);
+            if (!resposta.ok) throw new Error('Erro ao criar contato');
+            alert('Novo contato criado com sucesso!');
+        }
 
-        //adiciona o novo objeto na lista
-        listaSalva[indice] = (novoContato.toJSON());
-    }    
+        elementoFormulario.reset();
+        location.reload();
 
-    //salva os dados no localStorage
-    localStorage.setItem('contatos', JSON.stringify(listaSalva));
-
-    alert('Dados salvos com sucesso!');
-
-    elementoFormulario.reset();
-    location.reload();
+    } catch (erro) {
+        console.error('Erro:', erro);
+        alert('Ocorreu um problema ao salvar os dados.');
+    }
+    
 });
 
 
@@ -106,7 +125,7 @@ function inserirDados(){
 }
 
 // Recuperar os dados do localStorage e mostrar no corpo da página, na secção <main>
-function listarDados(){
+async function listarDados(){
 
     const elementoFormulario = document.getElementById('formulario');
     const elementoLista = document.getElementById('lista-contatos');  
@@ -143,7 +162,16 @@ function listarDados(){
     elementoLista.style.display = "grid";
 
     //Lista os contatos salvos       
-    const listaSalva = JSON.parse(localStorage.getItem('contatos')) || [];
+    const listaSalva = await fetch('http://localhost:3000/contatos')
+        .then(res => {
+            if (!res.ok) throw new Error('Erro ao buscar contatos');
+            return res.json();
+        })
+        .catch(err => {
+            console.error('Erro ao buscar dados da API:', err);
+            return []; // Retorna lista vazia em caso de erro
+    });
+
 
     listaSalva.forEach((x) => {
 
@@ -160,7 +188,7 @@ function listarDados(){
         const botaoEditar = document.createElement('button');
         botaoEditar.innerHTML = "Editar";
         botaoEditar.onclick = function(){
-            editarContatos(x.ID);
+            editarContatos(x.id);
         };
 
         elementoLista.appendChild(novoElementoNome);
@@ -172,7 +200,8 @@ function listarDados(){
     
 }
 
-function editarContatos(ID){
+async function editarContatos(id){
+    console.log(`id: ${id}`);
 
         elementoFormulario.style.display = "grid";
         elementoLista.style.display = "none";
@@ -181,11 +210,20 @@ function editarContatos(ID){
         document.getElementById('refAtual').innerHTML = "Editar contatos"; 
         document.getElementById('titulo').innerHTML = "Editar Contatos";
 
-        const listaSalva = JSON.parse(localStorage.getItem('contatos')) || [];
-        const objBuscado = listaSalva.find(x => x.ID === ID);
+        const listaSalva = await fetch('http://localhost:3000/contatos')
+            .then(res => {
+                if (!res.ok) throw new Error('Erro ao buscar contatos');
+                return res.json();
+            })
+            .catch(err => {
+                console.error('Erro ao buscar dados da API:', err);
+                return []; // Retorna lista vazia em caso de erro
+        });
+
+        const objBuscado = listaSalva.find(x => x.id === id);
 
         //inserindo os valores recuperados nos inputs do formulário
-        document.getElementById('input-ID').value = ID;
+        document.getElementById('input-ID').value = id;
         document.getElementById('nome').value = objBuscado.nome;
         document.getElementById('email').value = objBuscado.email;
         document.getElementById('telefone').value = objBuscado.telefone;
@@ -207,7 +245,8 @@ function editarContatos(ID){
         btnExcluir.style.backgroundColor = "orange";   
         btnExcluir.type = "button";  
         btnEditar.innerHTML = "Editar";
-        btnEditar.style.backgroundColor = "green";     
+        btnEditar.style.backgroundColor = "green";   
+        btnEditar.type = "submit";  
         
         containerBtn.appendChild(btnEditar);
         containerBtn.appendChild(btnCancelar);
@@ -221,21 +260,24 @@ function editarContatos(ID){
         containerBtn.style.gridRow = "2";
 
         
-        btnExcluir.addEventListener("click", (event) =>{
+        btnExcluir.addEventListener("click", async (event) =>{
 
             elementoFormulario.reset();
+            try{
+                const resposta = await fetch(`http://localhost:3000/contatos/${id}`, {
+                    method: 'DELETE'
+                });
 
-            let listaSalva = JSON.parse(localStorage.getItem('contatos')) || [];
+                console.log("Status da resposta DELETE:", resposta.status);
+                if (!resposta.ok) throw new Error('Erro ao excluir contato');
 
-            const obj = listaSalva.findIndex(x => String(x.ID) === String(ID));
-            
-
-            if (obj !== -1){
-                listaSalva.splice(obj,1);                
-                localStorage.setItem('contatos', JSON.stringify(listaSalva));
-                alert('Cotato excluido com sucesso!');
-                location.reload();
+                    alert('Contato excluído com sucesso!');
+            } catch (erro) {
+                console.error("Erro na exclusão:", erro);
+                alert('Falha ao excluir contato.');
             }
+            
+            
         });
 
         return;
